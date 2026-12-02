@@ -1,7 +1,7 @@
 # 🛡️ RevGuard: SaaS Customer Retention & Revenue-at-Risk Simulator
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-Streamlit%20App-FF4B4B.svg)](https://revguard-saas-analytics.streamlit.app)
-[![Tests](https://img.shields.io/badge/Unit%20Tests-8%2F8%20Passing-brightgreen.svg)]()
+[![Tests](https://img.shields.io/badge/Unit%20Tests-11%2F11%20Passing-brightgreen.svg)]()
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
 [![SQL](https://img.shields.io/badge/SQL-Advanced%20CTEs%20%26%20Window%20Functions-orange.svg)]()
 [![Database](https://img.shields.io/badge/Database-SQLite%20Indexed-003B57.svg)]()
