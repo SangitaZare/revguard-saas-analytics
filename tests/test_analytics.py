@@ -100,36 +100,63 @@ class TestSaaSAnalytics(unittest.TestCase):
         self.assertGreater(enterprise_clv, starter_clv)
 
     def test_simulation_standard_campaign(self):
-        """Test financial simulation under standard operating parameters."""
+        """Test probability-adjusted financial simulation under standard operating parameters."""
         results = RetentionSimulator.simulate_campaign(
             target_accounts_df=self.sample_df,
             intervention_type="Dedicated CSM Outreach",
             intervention_cost_per_account=300.0,
-            expected_winback_rate_pct=25.0,
-            time_horizon_months=12
+            expected_save_rate_pct=25.0,
+            time_horizon_months=12,
+            churn_probability=0.65
         )
 
         self.assertEqual(results["targeted_count"], 4)
+        # 4 * 0.65 = 2.6 accounts truly at risk
+        self.assertEqual(results["accounts_truly_at_risk"], 2.6)
         self.assertEqual(results["total_campaign_cost"], 1200.0)
-        self.assertEqual(results["expected_saved_accounts"], 1.0)
+        # 2.6 * 0.25 = 0.65 -> rounded to 0.7 saved accounts
+        self.assertEqual(results["expected_saved_accounts"], 0.7)
         self.assertEqual(results["avg_targeted_mrr"], 1250.0)
-        # Gross revenue saved = 1.0 account * $1250 * 12 = $15,000.0
-        self.assertEqual(results["gross_revenue_saved"], 15000.0)
-        # Net profit saved = $15,000 - $1,200 = $13,800.0
-        self.assertEqual(results["net_profit_saved"], 13800.0)
-        # ROI = ($13,800 / $1,200) * 100 = 1150.0%
-        self.assertEqual(results["roi_percentage"], 1150.0)
-        # Payback period = $1200 / $1250 = ~1.0 month
-        self.assertEqual(results["payback_months"], 1.0)
-        self.assertGreater(results["breakeven_winback_rate_pct"], 0.0)
+        # Gross revenue saved = 0.7 * $1250 * 12 = $10,500.0
+        self.assertEqual(results["gross_revenue_saved"], 10500.0)
+        # Net profit saved = $10,500 - $1,200 = $9,300.0
+        self.assertEqual(results["net_profit_saved"], 9300.0)
+        # ROI = ($9,300 / $1,200) * 100 = 775.0%
+        self.assertEqual(results["roi_percentage"], 775.0)
+        # Payback period = $1200 / (0.7 * $1250) = 1.4 months
+        self.assertEqual(results["payback_months"], 1.4)
+        # Break-even = 1200 / (2.6 * 1250 * 12) * 100 = 3.08%
+        self.assertAlmostEqual(results["breakeven_save_rate_pct"], 3.08, places=2)
+
+    def test_simulation_high_risk_probability_scaling(self):
+        """Test that High Risk (P_churn=0.35) yields lower saved accounts and higher break-even than Critical."""
+        crit_res = RetentionSimulator.simulate_campaign(
+            target_accounts_df=self.sample_df,
+            intervention_type="CSM Outreach",
+            intervention_cost_per_account=300.0,
+            expected_save_rate_pct=25.0,
+            time_horizon_months=12,
+            churn_probability=0.65
+        )
+        high_res = RetentionSimulator.simulate_campaign(
+            target_accounts_df=self.sample_df,
+            intervention_type="CSM Outreach",
+            intervention_cost_per_account=300.0,
+            expected_save_rate_pct=25.0,
+            time_horizon_months=12,
+            churn_probability=0.35
+        )
+        self.assertLess(high_res["accounts_truly_at_risk"], crit_res["accounts_truly_at_risk"])
+        self.assertLess(high_res["net_profit_saved"], crit_res["net_profit_saved"])
+        self.assertGreater(high_res["breakeven_save_rate_pct"], crit_res["breakeven_save_rate_pct"])
 
     def test_simulation_zero_winback_edge_case(self):
-        """Edge Case: 0% win-back rate should safely reflect 100% loss of budget."""
+        """Edge Case: 0% save rate should safely reflect 100% loss of budget."""
         results = RetentionSimulator.simulate_campaign(
             target_accounts_df=self.sample_df,
             intervention_type="15% Discount",
             intervention_cost_per_account=200.0,
-            expected_winback_rate_pct=0.0,
+            expected_save_rate_pct=0.0,
             time_horizon_months=12
         )
 
@@ -146,7 +173,7 @@ class TestSaaSAnalytics(unittest.TestCase):
             target_accounts_df=empty_df,
             intervention_type="CSM Outreach",
             intervention_cost_per_account=500.0,
-            expected_winback_rate_pct=30.0,
+            expected_save_rate_pct=30.0,
             time_horizon_months=12
         )
 

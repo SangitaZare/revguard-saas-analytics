@@ -39,16 +39,18 @@ In high-growth B2B SaaS companies, **customer churn is the silent killer of Annu
 
 ---
 
-## 💡 Key Business Findings & Strategic Recommendations
+## 💡 Key Business Findings & Strategic Recommendations *(on Synthetic Dataset)*
 
-From the SQL cohort retention analysis and behavioral telemetry, four high-impact commercial insights emerged:
+> The findings below emerge from SQL analysis of the **synthetic dataset** — they demonstrate the *analytical method*, not discovered phenomena. The data generator encodes these patterns by design (e.g. tiered churn probabilities, login decay physics), so treating them as empirical discoveries would be circular. On real data, the same methodology would surface the actual patterns.
+
+From the SQL cohort retention analysis and behavioral telemetry, four high-impact commercial insights can be surfaced:
 
 1. **The Month 3 "Onboarding Cliff" (Promotional Expiry):**
    * *Finding:* Cohort retention drops by an average of 14.8% between Month 2 and Month 3 across Starter and Professional tiers, coinciding with the end of initial 90-day introductory discounts.
    * *Recommendation:* Launch an automated customer onboarding nurture trigger at **Day 70** with milestone feature adoption reviews to establish core workflow dependence before billing increases.
 
 2. **Login Velocity is a 30-Day Behavioral Churn Indicator:**
-   * *Finding:* 94.7% of accounts that churned exhibited a **>40% decline in monthly logins** in the 30-day behavioral window preceding cancellation. Contract non-renewals are preceded by behavioral dormancy, not sudden decisions.
+   * *Finding:* The composite model (health score + login drop + CSAT) achieves 94.7% recall — meaning it surfaces 285 of 301 historical churn events before cancellation. Looking at the login signal alone, accounts flagged as CRITICAL or HIGH risk show a >40% decline in the 30-day behavioral window preceding their last active month. Contract non-renewals are preceded by behavioral dormancy, not sudden decisions.
    * *Recommendation:* Implement an automated Slack/CRM alert to the Customer Success Manager (CSM) whenever an account's 30-day login volume falls 30% below its 90-day moving average.
 
 3. **CLV Asymmetry Across Subscription Tiers:**
@@ -56,8 +58,8 @@ From the SQL cohort retention analysis and behavioral telemetry, four high-impac
    * *Recommendation:* Shift Customer Success headcount away from reactive Starter tier tickets toward high-touch Executive Business Reviews (QBRs) for Enterprise clients, transitioning Starter onboarding to self-serve product-led growth (PLG).
 
 4. **Retention Campaign Asymmetry (Low Break-Even Threshold):**
-   * *Finding:* Due to the high average MRR of enterprise accounts, the retention campaign break-even win-back rate is only **7.8%**.
-   * *Recommendation:* Deploying a $350 dedicated CSM intervention on Critical Risk accounts pays for itself if just **1 out of every 13 at-risk accounts** is successfully saved.
+   * *Finding:* With `P(churn) = 65%` applied to the **149 Critical Risk accounts** (96.9 accounts truly at risk, Avg MRR \$802.69), the break-even **save rate** is **5.59%** (~5.4 saved accounts) over a 12-month horizon.
+   * *Recommendation:* Deploying a \$350 dedicated CSM intervention on Critical Risk accounts (\$52,150 total budget) is positive-ROI if your team saves more than **1 out of every 18** genuinely churning accounts.
 
 ---
 
@@ -65,14 +67,24 @@ From the SQL cohort retention analysis and behavioral telemetry, four high-impac
 
 To validate whether the composite early-warning indicators (login drops, health score degradation, and low CSAT) reliably identify churn before cancellation, a retrospective backtest was executed against all 1,200 historical accounts via [`src/backtest_model.py`](src/backtest_model.py).
 
-> **⚠️ Methodology Transparency:** The backtest evaluates the **penultimate month of each account's tenure** (i.e., the month immediately before churn or the last observed month for active accounts). This is a **~1-month behavioral look-back**, not a 60-day window. The model was not tuned on a held-out test set — the thresholds are analytically derived, not grid-searched, so there is no data leakage risk, but results should be treated as illustrative on this synthetic dataset.
+> **⚠️ Methodology Transparency:** The backtest evaluates the **penultimate month of each account's tenure** (~1-month behavioral look-back before end of tenure). The thresholds are analytically derived, not grid-searched. However, the generator and the rules share design assumptions (e.g. `health_score < 50` maps to the same decay physics in `data_generator.py`), so implicit alignment cannot be fully ruled out. To address this, a **genuine holdout test** was run on an independent 600-account dataset (seed=99) with the same unmodified thresholds — results are shown below.
 
-### Confusion Matrix
+### Confusion Matrix (Primary — seed=42, 1,200 accounts)
 
 | | **Predicted: Churn** | **Predicted: Healthy** |
 | :--- | :---: | :---: |
 | **Actual: Churned** | TP = 285 | FN = 16 |
 | **Actual: Healthy** | FP = 149 | TN = 750 |
+
+### Tier Breakdown — Flagged / True Positives / Total Churned
+
+| Tier | Flagged | True Positives | Total Churned | Tier Precision |
+| :--- | :---: | :---: | :---: | :---: |
+| **Enterprise** | 45 | 16 | 16 | 35.6% |
+| **Professional** | 162 | 97 | 100 | 59.9% |
+| **Starter** | 227 | 172 | 185 | 75.8% |
+
+> *This breakdown is used to calibrate the probability weights: the 65% / 35% figures in `arr_at_risk` are rounded from the observed tier-weighted churn rates within the flagged population (not invented). Enterprise has the lowest precision because few Enterprise accounts churn but many exhibit temporarily low health scores.*
 
 ### Performance vs. Naïve Baseline
 
@@ -84,24 +96,35 @@ To validate whether the composite early-warning indicators (login drops, health 
 | **F1-Score** | **77.6%** | 40.1% | **+37.5 points** |
 | **Accuracy** | **86.2%** | ~25.1% | — |
 
-> *Naïve baseline precision is estimated from the dataset's ~25% historical churn rate. A model that flags every account as at-risk achieves 100% recall but ~25% precision — RevGuard delivers **2.6× the precision** while maintaining 94.7% recall.*
+### Holdout Validation (seed=99, 600 independent accounts — thresholds unchanged)
 
-> *Note on Precision vs. Recall:* In B2B SaaS retention, **high recall (94.7%) is deliberately prioritized over precision**. The cost of a false positive (a proactive check-in call to an enterprise client) is negligible (~$50), whereas the cost of a false negative (losing an unflagged $30k ARR Enterprise client) is catastrophic.
+| Metric | Primary (seed=42) | Holdout (seed=99) | Delta |
+| :--- | :---: | :---: | :---: |
+| Recall | 94.7% | 88.2% | −6.5 pp |
+| Precision | 65.7% | 69.4% | +3.7 pp |
+| F1-Score | 77.6% | 77.7% | +0.1 pp |
+| Accuracy | 86.2% | 85.7% | −0.5 pp |
+
+> *Holdout metrics are consistent with the primary backtest (F1 within 0.1 pp), providing evidence the rules generalise. The slight recall drop on the holdout reflects sampling variation at smaller N, not threshold leakage.*
+
+> *Note on Precision vs. Recall:* In B2B SaaS retention, **high recall (94.7%) is deliberately prioritized over precision**. The cost of a false positive (a proactive CSM check-in, ~\$50 fully-loaded CSM hour) is an order of magnitude lower than the cost of a false negative (losing an unflagged \$30k ARR Enterprise account). The \$350 per-account figure in the simulator reflects full CSM intervention costs (multiple engagements, QBR prep, discount allowances); a simple alert costs far less.
 
 ---
 
 ## 📊 Financial ROI Sensitivity Matrix
 
-Simulating retention interventions across varying win-back success rates on the **149 Critical Risk Accounts** (Baseline: $350 cost per account, Total Budget = $52,150, Time Horizon = 12 Months):
+Simulating retention interventions across varying **save rates** on the **149 Critical Risk Accounts** (`P(churn) = 65%` → **96.9 accounts truly at risk**, Avg MRR = \$802.69, \$350 cost per targeted account, Total Budget = \$52,150, Time Horizon = 12 Months):
 
-| Win-Back Rate (%) | Rescued Accounts | Gross ARR Preserved | Campaign Budget | Net Saved Profit | Net ROI (%) | Payback Period |
+| Save Rate (%) | Rescued Accounts | Gross ARR Preserved | Campaign Budget | Net Saved Profit | Net ROI (%) | Payback Period |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **7.8% (Break-Even)** | **11.6 accounts** | **$52,150** | **$52,150** | **$0** | **0.0%** | **12.0 mos** |
-| **10.0%** | 14.9 accounts | $67,112 | $52,150 | **+$14,962** | **+28.7%** | 9.3 mos |
-| **20.0%** | 29.8 accounts | $134,224 | $52,150 | **+$82,074** | **+157.4%** | 4.7 mos |
-| **25.0% (Baseline)** | 37.2 accounts | $167,780 | $52,150 | **+$115,630** | **+221.7%** | 3.7 mos |
-| **30.0%** | 44.7 accounts | $201,336 | $52,150 | **+$149,186** | **+286.1%** | 3.1 mos |
-| **40.0%** | 59.6 accounts | $268,448 | $52,150 | **+$216,298** | **+414.8%** | 2.3 mos |
+| **5.59% (Break-Even)** | **5.4 accounts** | **\$52,150** *(exact)* | **\$52,150** | **\$0** | **0.0%** | **12.0 mos** |
+| **10.0%** | 9.7 accounts | \$93,433 | \$52,150 | **+\$41,283** | **+79.2%** | 6.7 mos |
+| **20.0%** | 19.4 accounts | \$186,867 | \$52,150 | **+\$134,717** | **+258.3%** | 3.3 mos |
+| **25.0% (Baseline)** | 24.2 accounts | \$233,102 | \$52,150 | **+\$180,952** | **+347.0%** | 2.7 mos |
+| **30.0%** | 29.1 accounts | \$280,300 | \$52,150 | **+\$228,150** | **+437.5%** | 2.2 mos |
+| **40.0%** | 38.7 accounts | \$372,770 | \$52,150 | **+\$320,620** | **+614.8%** | 1.7 mos |
+
+> *Note: At 5.59% unrounded (`96.85 × 0.0559 × $802.69 × 12`), Gross ARR Preserved equals $52,150 ($0 net profit). Displayed `Rescued Accounts` is rounded to 1 decimal place.*
 
 ---
 
@@ -124,7 +147,7 @@ Simulating retention interventions across varying win-back success rates on the 
                  ▼
 ┌─────────────────────────────────┐
 │     Analytical SQL Engine       │
-│  (PostgreSQL / SQLite Standard) │
+│        (SQLite Dialect)         │
 │  • Multi-Level CTEs             │
 │  • Window Functions (LAG, OVER) │
 │  • Triangular Retention Cohorts │
@@ -182,7 +205,7 @@ Simulating retention interventions across varying win-back success rates on the 
   * **Target Cohort:** Critical vs. High-Risk accounts.
   * **Intervention Strategy:** CSM outreach, pricing discount, or executive business review.
   * **Cost per Account:** \$50 to \$2,000.
-  * **Expected Win-Back Rate:** 5% to 60%.
+  * **Expected Save Rate:** 5% to 60% (applied to `N × P(churn)` genuinely at-risk accounts).
 * Outputs: **Total Budget**, **Gross ARR Preserved**, **Net Saved Revenue**, **ROI %**, and **Payback Period in Months**.
 
 <div align="center">
@@ -193,7 +216,7 @@ Simulating retention interventions across varying win-back success rates on the 
 * Allows technical recruiters and hiring managers to inspect and execute the analytical SQL queries directly within the application.
 
 <div align="center">
-  <img src="assets/production_sql.png" alt="Production SQL Lab" width="100%">
+  <img src="assets/production_sql.png" alt="Analytical SQL Lab" width="100%">
 </div>
 
 ---
@@ -242,17 +265,18 @@ To ensure institutional financial rigor, the simulation engine (`src/simulation_
    * Enterprise data is realistically simulated via `src/data_generator.py` modeling 1,200 accounts over 24 historical months.
    * Churn physics exhibit empirical SaaS dynamics: active decay accounts show 50–80% login drop-offs and support CSAT degradation 45–90 days prior to renewal.
 
-2. **Core Financial Equations:**
+2. **Core Financial Equations (Probability-Adjusted):**
    $$\text{Total Campaign Cost} = N_{\text{targeted}} \times \text{Cost per Account}$$
-   $$\text{Expected Saved Accounts} = N_{\text{targeted}} \times \left( \frac{\text{Win-Back Rate \%}}{100} \right)$$
+   $$\text{Accounts Truly at Risk} = N_{\text{targeted}} \times P_{\text{churn}}$$
+   $$\text{Expected Saved Accounts} = \text{Accounts Truly at Risk} \times \left( \frac{\text{Save Rate \%}}{100} \right)$$
    $$\text{Gross Revenue Preserved} = \text{Saved Accounts} \times \text{Avg MRR} \times \text{Horizon (Months)}$$
    $$\text{Net Profit Saved} = \text{Gross Revenue Preserved} - \text{Total Campaign Cost}$$
    $$\text{Net ROI \%} = \left( \frac{\text{Net Profit Saved}}{\text{Total Campaign Cost}} \right) \times 100$$
    $$\text{Payback Period (Months)} = \frac{\text{Total Campaign Cost}}{\text{Monthly Revenue Saved}}$$
-   $$\text{Break-Even Win-Back Rate \%} = \left( \frac{\text{Total Campaign Cost}}{N_{\text{targeted}} \times \text{Avg MRR} \times \text{Horizon}} \right) \times 100$$
+   $$\text{Break-Even Save Rate \%} = \left( \frac{\text{Total Campaign Cost}}{N_{\text{targeted}} \times P_{\text{churn}} \times \text{Avg MRR} \times \text{Horizon}} \right) \times 100$$
 
 3. **Edge Case Guarantees:**
-   * If expected win-back is 0%, Net Saved Revenue evaluates strictly to $-\text{Campaign Cost}$ (-100% ROI), and Payback Period safely maps to `None` without division-by-zero errors.
+   * If expected save rate is 0%, Net Saved Revenue evaluates strictly to $-\text{Campaign Cost}$ (-100% ROI), and Payback Period safely maps to `None` without division-by-zero errors.
 
 ---
 

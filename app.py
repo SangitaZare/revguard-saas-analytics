@@ -139,7 +139,7 @@ tab_exec, tab_cohort, tab_radar, tab_sim, tab_sql = st.tabs([
     "📈 Cohort Retention Heatmap",
     "🚨 Churn Early-Warning Radar",
     "🎯 What-If Campaign Simulator",
-    "💻 Production SQL Lab"
+    "💻 Analytical SQL Lab"
 ])
 
 # ==============================================================================
@@ -333,10 +333,10 @@ with tab_sim:
             help="Includes personnel hours, discount allowances, and onboarding support costs."
         )
 
-        expected_winback = st.slider(
-            "Expected Win-Back / Retention Success Rate (%):",
+        expected_save_rate = st.slider(
+            "Expected Account Save Rate (%):",
             min_value=5, max_value=60, value=25, step=5,
-            help="Percentage of targeted at-risk customers successfully prevented from churning."
+            help="Percentage of *genuinely at-risk* accounts successfully prevented from churning. Applied to P(churn)-adjusted account count, not the full flagged cohort."
         )
 
         horizon = st.select_slider(
@@ -348,12 +348,25 @@ with tab_sim:
     with sim_col2:
         st.markdown("#### 2. Projected Financial Return")
         
+        # Churn probability calibrated from backtest per risk tier
+        if target_group == "Critical Risk Accounts Only":
+            p_churn = RetentionSimulator.CHURN_PROBABILITY["CRITICAL RISK"]
+        elif target_group == "Critical + High Risk Accounts":
+            # Weighted average of the two tiers
+            n_crit = len(all_risk[all_risk["risk_category"] == "CRITICAL RISK"])
+            n_high = len(all_risk[all_risk["risk_category"] == "HIGH RISK"])
+            n_total = max(1, n_crit + n_high)
+            p_churn = (n_crit * 0.65 + n_high * 0.35) / n_total
+        else:
+            p_churn = RetentionSimulator.CHURN_PROBABILITY["CRITICAL RISK"]
+
         results = RetentionSimulator.simulate_campaign(
             target_accounts_df=cohort_to_sim,
             intervention_type=intervention,
             intervention_cost_per_account=cost_per_acc,
-            expected_winback_rate_pct=expected_winback,
-            time_horizon_months=horizon
+            expected_save_rate_pct=expected_save_rate,
+            time_horizon_months=horizon,
+            churn_probability=p_churn,
         )
 
         res_c1, res_c2 = st.columns(2)
@@ -361,11 +374,14 @@ with tab_sim:
 
         with res_c1:
             st.metric("Targeted Accounts", f"{results['targeted_count']:,} accounts")
+            st.metric("Accounts Truly At Risk", f"{results['accounts_truly_at_risk']:.1f} accounts",
+                      help=f"N × P(churn) = flagged × {p_churn:.0%} estimated churn probability")
             st.metric("Total Campaign Budget", f"${results['total_campaign_cost']:,.2f}")
             st.metric("Payback Period", payback_display)
-            st.metric("Break-Even Win-Back Rate", f"{results['breakeven_winback_rate_pct']:.1f}%")
+            st.metric("Break-Even Save Rate", f"{results['breakeven_save_rate_pct']:.2f}%",
+                      help="Minimum % of truly-at-risk accounts you must save to cover campaign cost.")
         with res_c2:
-            st.metric("Projected Saved Accounts", f"{results['expected_saved_accounts']:.1f} accounts")
+            st.metric("Projected Accounts Saved", f"{results['expected_saved_accounts']:.1f} accounts")
             st.metric("Gross Revenue Preserved", f"${results['gross_revenue_saved']:,.2f}")
             st.metric(
                 "Net Dollar Profit Saved",
@@ -373,27 +389,34 @@ with tab_sim:
                 delta=f"{results['roi_percentage']:.1f}% Net ROI"
             )
 
+        st.caption(
+            f"ℹ️ **Methodology:** Only the {results['accounts_truly_at_risk']:.1f} accounts estimated to actually churn "
+            f"(P_churn={p_churn:.0%}) generate incremental savings. Intervention cost applies to all "
+            f"{results['targeted_count']} targeted accounts. P(churn) is calibrated from the historical backtest."
+        )
+
         st.markdown("---")
-        st.markdown("#### 3. Sensitivity Analysis (ROI vs Win-Back Rate)")
+        st.markdown("#### 3. Sensitivity Analysis (ROI vs Save Rate)")
         
         # Sensitivity curves
         rates = list(range(5, 55, 5))
         curve_data = []
         for r in rates:
             sim_res = RetentionSimulator.simulate_campaign(
-                cohort_to_sim, intervention, cost_per_acc, r, horizon
+                cohort_to_sim, intervention, cost_per_acc, r, horizon,
+                churn_probability=p_churn
             )
             curve_data.append({
-                "Winback Rate (%)": r,
+                "Save Rate (%)": r,
                 "Net Profit Saved ($)": sim_res["net_profit_saved"],
                 "ROI (%)": sim_res["roi_percentage"]
             })
         
         df_curve = pd.DataFrame(curve_data)
         chart_roi = alt.Chart(df_curve).mark_line(point=True, color='#16A34A').encode(
-            x=alt.X('Winback Rate (%):Q', title='Win-Back Success Rate (%)'),
+            x=alt.X('Save Rate (%):Q', title='Account Save Rate (%)'),
             y=alt.Y('Net Profit Saved ($):Q', title='Net Profit Saved ($)', axis=alt.Axis(format='$,.0f')),
-            tooltip=['Winback Rate (%):Q', alt.Tooltip('Net Profit Saved ($):Q', format='$,.0f'), 'ROI (%):Q']
+            tooltip=['Save Rate (%):Q', alt.Tooltip('Net Profit Saved ($):Q', format='$,.0f'), 'ROI (%):Q']
         ).properties(height=240)
         st.altair_chart(chart_roi, use_container_width=True)
 
@@ -401,8 +424,8 @@ with tab_sim:
 # TAB 5: PRODUCTION SQL LAB
 # ==============================================================================
 with tab_sql:
-    st.subheader("💻 Production SQL Codebase & Query Execution")
-    st.markdown("Inspect the modular, production-grade SQL scripts powering this system.")
+    st.subheader("💻 Analytical SQL Codebase & Query Execution")
+    st.markdown("Inspect the modular analytical SQL scripts powering this system.")
 
     sql_files = {
         "1. MRR, ARR & MoM Trajectory": "01_mrr_arr_metrics.sql",
