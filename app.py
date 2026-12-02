@@ -271,7 +271,7 @@ with tab_radar:
         filtered_risk[[
             "account_id", "company_name", "tier", "industry", "monthly_mrr", "arr_at_risk",
             "risk_category", "latest_health_score", "latest_logins", "login_drop_pct",
-            "total_support_tickets", "avg_csat", "escalated_tickets"
+            "recent_support_tickets", "avg_csat", "escalated_tickets"
         ]].style.format({
             'monthly_mrr': '${:,.2f}',
             'arr_at_risk': '${:,.2f}',
