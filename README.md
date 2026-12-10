@@ -10,7 +10,6 @@
 
 **Live interactive dashboard:** [https://revguard-saas-analytics.streamlit.app](https://revguard-saas-analytics.streamlit.app)
 
-
 ---
 
 ## Live Dashboard Preview
