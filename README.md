@@ -1,23 +1,19 @@
-# 🛡️ RevGuard: SaaS Customer Retention & Revenue-at-Risk Simulator
+# RevGuard: SaaS Customer Retention & Revenue-at-Risk Simulator
 
+[![CI](https://github.com/SangitaZare/revguard-saas-analytics/actions/workflows/ci.yml/badge.svg)](https://github.com/SangitaZare/revguard-saas-analytics/actions/workflows/ci.yml)
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-Streamlit%20App-FF4B4B.svg)](https://revguard-saas-analytics.streamlit.app)
-[![Tests](https://img.shields.io/badge/Unit%20Tests-11%2F11%20Passing-brightgreen.svg)]()
-[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
-[![SQL](https://img.shields.io/badge/SQL-Advanced%20CTEs%20%26%20Window%20Functions-orange.svg)]()
-[![Database](https://img.shields.io/badge/Database-SQLite%20Indexed-003B57.svg)]()
-[![Analytics](https://img.shields.io/badge/Domain-B2B%20SaaS%20%26%20Retention-purple.svg)]()
-[![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Business Impact](https://img.shields.io/badge/Business%20Impact-%241.0M%20ARR%20at%20Risk-success.svg)]()
+[![Python 3.11](https://img.shields.io/badge/Python-3.11-blue.svg)](https://www.python.org/)
+[![SQLite](https://img.shields.io/badge/Database-SQLite-003B57.svg)](https://www.sqlite.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 > **An end-to-end B2B SaaS analytics intelligence system bridging analytical SQL telemetry with executive financial decision-making.** Identifies customer churn risk using leading behavioral indicators and simulates the Net ROI of targeted retention campaigns in real time.
 
-🔗 **Live Interactive Dashboard:** [https://revguard-saas-analytics.streamlit.app](https://revguard-saas-analytics.streamlit.app)
+**Live interactive dashboard:** [https://revguard-saas-analytics.streamlit.app](https://revguard-saas-analytics.streamlit.app)
 
-`#data-analytics` `#sql` `#business-intelligence` `#saas-metrics` `#customer-retention` `#cohort-analysis` `#financial-modeling` `#streamlit` `#python`
 
 ---
 
-## 🖥️ Live Dashboard Preview
+## Live Dashboard Preview
 
 <div align="center">
   <img src="assets/dashboard_preview.jpg" alt="RevGuard Executive Dashboard Preview" width="100%">
@@ -26,7 +22,7 @@
 
 ---
 
-## 📌 Executive Summary & Business Problem
+## Executive Summary & Business Problem
 
 In high-growth B2B SaaS companies, **customer churn is the silent killer of Annual Recurring Revenue (ARR)**. Most analytics teams report churn *after* the customer cancels—when it is already too late.
 
@@ -39,19 +35,19 @@ In high-growth B2B SaaS companies, **customer churn is the silent killer of Annu
 
 ---
 
-## 💡 Key Business Findings & Strategic Recommendations *(on Synthetic Dataset)*
+## Key Business Findings & Strategic Recommendations (on a Synthetic Dataset)
 
 > The findings below emerge from SQL analysis of the **synthetic dataset** — they demonstrate the *analytical method*, not discovered phenomena. The data generator encodes these patterns by design (e.g. tiered churn probabilities, login decay physics), so treating them as empirical discoveries would be circular. On real data, the same methodology would surface the actual patterns.
 
 From the SQL cohort retention analysis and behavioral telemetry, four high-impact commercial insights can be surfaced:
 
-1. **The Month 3 "Onboarding Cliff" (Promotional Expiry):**
-   * *Finding:* Cohort retention drops by an average of 14.8% between Month 2 and Month 3 across Starter and Professional tiers, coinciding with the end of initial 90-day introductory discounts.
-   * *Recommendation:* Launch an automated customer onboarding nurture trigger at **Day 70** with milestone feature adoption reviews to establish core workflow dependence before billing increases.
+1. **Retention Starts to Fall at Month 3, After Two Flat Months:**
+   * *Finding:* For Starter and Professional accounts (using only cohorts observed long enough), retention is 99.2% at Month 2, 95.4% at Month 3 and 91.8% at Month 4. There is no single cliff: the loss is about 3.5 to 4 points a month early on. The data generator does not model a cause such as discount expiry, so the cause is a hypothesis to test on real data.
+   * *Recommendation:* Launch an automated customer onboarding nurture trigger at **Day 70** with milestone feature adoption reviews, so it lands before the first drop-off at Month 3.
 
-2. **Login Velocity is a 30-Day Behavioral Churn Indicator:**
-   * *Finding:* The composite model (health score + login drop + CSAT) achieves 94.7% recall — meaning it surfaces 285 of 301 historical churn events before cancellation. Looking at the login signal alone, accounts flagged as CRITICAL or HIGH risk show a >40% decline in the 30-day behavioral window preceding their last active month. Contract non-renewals are preceded by behavioral dormancy, not sudden decisions.
-   * *Recommendation:* Implement an automated Slack/CRM alert to the Customer Success Manager (CSM) whenever an account's 30-day login volume falls 30% below its 90-day moving average.
+2. **Login Velocity Separates the Most Severe Churn Risks:**
+   * *Finding:* The composite model (health score + login drop + CSAT) achieves 94.7% recall, surfacing 285 of 301 historical churn events before cancellation. Among active accounts flagged CRITICAL, 30-day login volume is on average about 92% below the 3-month baseline. HIGH-risk accounts are flagged mainly by health score and support escalations (their average login change is about +1%), so a login-only rule would miss them.
+   * *Recommendation:* Implement an automated Slack/CRM alert to the Customer Success Manager (CSM) whenever an account's 30-day login volume falls 30% below its 90-day moving average, and keep the health-score and escalation rules for the accounts it misses.
 
 3. **CLV Asymmetry Across Subscription Tiers:**
    * *Finding:* Enterprise accounts generate **$34,810 in realized CLV** with only 8.2% historical churn, while Starter accounts yield **$1,780 in CLV** with 34.3% churn.
@@ -63,7 +59,7 @@ From the SQL cohort retention analysis and behavioral telemetry, four high-impac
 
 ---
 
-## 🔬 Churn Early-Warning Model Validation (Backtest)
+## Churn Early-Warning Model Validation (Backtest)
 
 To validate whether the composite early-warning indicators (login drops, health score degradation, and low CSAT) reliably identify churn before cancellation, a retrospective backtest was executed against all 1,200 historical accounts via [`src/backtest_model.py`](src/backtest_model.py).
 
@@ -111,7 +107,7 @@ To validate whether the composite early-warning indicators (login drops, health 
 
 ---
 
-## 📊 Financial ROI Sensitivity Matrix
+## Financial ROI Sensitivity Matrix
 
 Simulating retention interventions across varying **save rates** on the **149 Critical Risk Accounts** (`P(churn) = 65%` → **96.9 accounts truly at risk**, Avg MRR = \$802.69, \$350 cost per targeted account, Total Budget = \$52,150, Time Horizon = 12 Months):
 
@@ -128,50 +124,33 @@ Simulating retention interventions across varying **save rates** on the **149 Cr
 
 ---
 
+## Tech Stack
+
+| Layer | Technology |
+|---|---|
+| **Language** | Python 3.11 (tested in CI) |
+| **Data** | Synthetic data from a seeded generator (`src/data_generator.py`), stored as CSV in `data/raw/` and in an indexed SQLite database |
+| **SQL** | Multi-level CTEs, window functions (`LAG`), rolling averages, cohort grids (`sql/`) |
+| **Analytics** | pandas, NumPy, a rule-based risk score, a backtest and a financial simulator (`src/`) |
+| **Dashboard** | Streamlit and Altair, with a live SQL lab |
+| **Testing and CI** | `unittest` (11 tests) and GitHub Actions |
+| **Hosting** | Streamlit Community Cloud |
+
 ---
 
-## 🏗️ System Architecture
+## System Architecture
 
-```
-┌─────────────────────────────────┐
-│     Raw Relational Data         │
-│ (Accounts, Usage Logs, Tickets) │
-└────────────────┬────────────────┘
-                 │
-                 ▼
-┌─────────────────────────────────┐
-│    SQLite Analytics Database    │
-│  (Indexed for High Performance) │
-└────────────────┬────────────────┘
-                 │
-                 ▼
-┌─────────────────────────────────┐
-│     Analytical SQL Engine       │
-│        (SQLite Dialect)         │
-│  • Multi-Level CTEs             │
-│  • Window Functions (LAG, OVER) │
-│  • Triangular Retention Cohorts │
-└────────────────┬────────────────┘
-                 │
-                 ▼
-┌─────────────────────────────────┐
-│   Python Analytical Engine      │
-│  • Leading Churn Indicators     │
-│  • Financial Simulation Engine  │
-└────────────────┬────────────────┘
-                 │
-                 ▼
-┌─────────────────────────────────┐
-│   Interactive Executive UI      │
-│  • Real-time Churn Radar        │
-│  • "What-If" ROI Simulator      │
-│  • Live SQL Execution Lab       │
-└─────────────────────────────────┘
+```mermaid
+flowchart TD
+    RAW["Raw CSV data<br/>accounts, monthly usage, support tickets"] --> DB[("SQLite analytics database<br/>indexed")]
+    DB --> SQL["Analytical SQL<br/>CTEs, LAG window function, cohort grid"]
+    SQL --> PY["Python engine<br/>risk score, backtest, simulator"]
+    PY --> UI["Streamlit dashboard<br/>churn radar, what-if simulator, SQL lab"]
 ```
 
 ---
 
-## 🎯 Key Business Questions Answered
+## Key Business Questions Answered
 
 1. **Revenue Run-Rate & Trajectory:** What is our current MRR, ARR, and month-over-month growth rate?
 2. **Cohort Health:** At which specific month of customer tenure do we experience the steepest drop-off?
@@ -180,17 +159,17 @@ Simulating retention interventions across varying **save rates** on the **149 Cr
 
 ---
 
-## 📊 Core Features & Capabilities
+## Core Features & Capabilities
 
-### 1. 📈 Triangular Cohort Retention Matrix
+### 1. Triangular Cohort Retention Matrix
 * Visualizes month-over-month customer retention and Net Dollar Retention (NDR) from Month 0 to Month 12.
-* Pinpoints Month 2–3 as the primary friction window (promotional expiry).
+* Shows where in the customer lifecycle retention starts to fall (from Month 3 onward in this synthetic data).
 
 <div align="center">
   <img src="assets/cohort_heatmap.png" alt="Triangular Cohort Retention Heatmap" width="100%">
 </div>
 
-### 2. 🚨 Churn Early-Warning Radar
+### 2. Churn Early-Warning Radar
 * Filters accounts by **Composite Risk Score**:
   * **Critical Risk:** Complete inactivity in current month, health score < 40, login drop > 60% vs. 3-month baseline, or login drop > 40% with CSAT $\le$ 2.5.
   * **High Risk:** Health score 40–60, login drop > 30% vs. baseline, or repeated ticket escalations ($\ge$ 2).
@@ -200,7 +179,7 @@ Simulating retention interventions across varying **save rates** on the **149 Cr
   <img src="assets/churn_radar.png" alt="Churn Early-Warning Radar" width="100%">
 </div>
 
-### 3. 🎯 What-If Retention Campaign Simulator
+### 3. What-If Retention Campaign Simulator
 * Allows executives to adjust:
   * **Target Cohort:** Critical vs. High-Risk accounts.
   * **Intervention Strategy:** CSM outreach, pricing discount, or executive business review.
@@ -212,7 +191,7 @@ Simulating retention interventions across varying **save rates** on the **149 Cr
   <img src="assets/whatif_simulator.png" alt="What-If Retention Campaign Simulator" width="100%">
 </div>
 
-### 4. 💻 Analytical SQL Lab
+### 4. Analytical SQL Lab
 * Allows technical recruiters and hiring managers to inspect and execute the analytical SQL queries directly within the application.
 
 <div align="center">
@@ -221,7 +200,7 @@ Simulating retention interventions across varying **save rates** on the **149 Cr
 
 ---
 
-## 🗄️ SQL Techniques Demonstrated
+## SQL Techniques Demonstrated
 
 All queries are located in the [`sql/`](sql/) directory:
 * [`01_mrr_arr_metrics.sql`](sql/01_mrr_arr_metrics.sql): Common Table Expressions (CTEs), `LAG()` window function, MoM growth calculations.
@@ -231,7 +210,7 @@ All queries are located in the [`sql/`](sql/) directory:
 
 ---
 
-## 🚀 Quickstart: Running Locally
+## Quickstart: Running Locally
 
 ### 1. Clone the repository
 ```bash
@@ -248,6 +227,7 @@ pip install -r requirements.txt
 ```bash
 python src/data_generator.py
 ```
+The generator is seeded (`seed=42`), so re-running it rebuilds the same database and the same figures as in this README.
 
 ### 4. Launch the Interactive Dashboard
 ```bash
@@ -257,12 +237,12 @@ Open [http://localhost:8501](http://localhost:8501) in your browser.
 
 ---
 
-## 📐 Financial Modeling & Analytical Assumptions
+## Financial Modeling & Analytical Assumptions
 
 To ensure institutional financial rigor, the simulation engine (`src/simulation_engine.py`) models unit economics under the following rules:
 
 1. **Synthetic Telemetry Baseline:**
-   * Enterprise data is realistically simulated via `src/data_generator.py` modeling 1,200 accounts over 24 historical months.
+   * Enterprise data is realistically simulated via `src/data_generator.py` modeling 1,200 accounts with 25 months of monthly activity (Nov 2024 to Nov 2026).
    * Churn physics exhibit empirical SaaS dynamics: active decay accounts show 50–80% login drop-offs and support CSAT degradation 45–90 days prior to renewal.
 
 2. **Core Financial Equations (Probability-Adjusted):**
@@ -280,14 +260,16 @@ To ensure institutional financial rigor, the simulation engine (`src/simulation_
 
 ---
 
-## 🧪 Automated Testing & Data Quality
+## Automated Testing & Data Quality
 
 The project includes an automated test suite (`tests/test_analytics.py`) validating relational integrity, SQL outputs, and edge-case simulation math:
 
 ```bash
-# Run the automated test suite
+# Run the automated test suite (11 tests)
 python -m unittest discover tests -v
 ```
+
+The same command runs on every push and pull request in GitHub Actions (Python 3.11), which is what the CI badge at the top shows.
 
 * **Database Integrity:** Validates foreign key alignments, indexing, and non-empty relational tables.
 * **SQL Correctness:** Confirms non-null MRR growth series, triangular cohort constraints (Month 0 is strictly 100%), and CLV tier ordering.
@@ -295,7 +277,16 @@ python -m unittest discover tests -v
 
 ---
 
-## ⚠️ Data, Limitations & Assumptions
+## What I Learned & Design Decisions
+
+* **A readable rule-based score, checked on data it was not tuned on.** A CSM can read the thresholds, and a holdout run on an independent seed (600 accounts, thresholds unchanged) kept F1 at 77.7% against 77.6%, while recall fell from 94.7% to 88.2%. I report both, including the drop.
+* **ARR at risk is probability-weighted, not gross.** The $1.02M figure applies 65% (Critical) and 35% (High) churn probabilities to $1.68M of gross exposed ARR, so the headline does not assume every flagged account leaves.
+* **The simulator's headline is the break-even save rate.** At $350 per account it is 5.59%, about 1 save in every 18 accounts that would really churn, so a decision-maker can judge a campaign without guessing a save rate.
+* **Synthetic data needs honest labelling.** The generator encodes its own patterns, so I label the findings as a demonstration of method. While preparing this README I re-ran the numbers against the code and corrected two findings the data did not support.
+
+---
+
+## Data, Limitations & Assumptions
 
 > This project is built on **100% synthetic data** generated by [`src/data_generator.py`](src/data_generator.py). No real customer data was used. All KPI figures, cohort metrics, and ARR numbers are illustrative outputs of the synthetic dataset and should not be interpreted as real business results.
 
@@ -309,7 +300,7 @@ python -m unittest discover tests -v
 
 ---
 
-## 🔮 Production Roadmap
+## Production Roadmap
 
 While SQLite and synthetic data provide a self-contained demonstration, scaling this system to an enterprise deployment involves:
 
@@ -319,8 +310,9 @@ While SQLite and synthetic data provide a self-contained demonstration, scaling 
 
 ---
 
-## 👤 Author
+## Author
 
 **Sangita Zare**
 * GitHub: [@SangitaZare](https://github.com/SangitaZare)
+* LinkedIn: [sangita-zare](https://www.linkedin.com/in/sangita-zare-a958aa220/)
 * Focus: Data Analytics, Advanced SQL, Python, Business Intelligence & SaaS Economics
