@@ -230,7 +230,7 @@ with tab_cohort:
     )
 
     st.altair_chart(heatmap_chart + text_overlay, use_container_width=True)
-    st.caption("📌 *Note: Month 0 is 100%. Natural attrition occurs primarily around Month 2-3 when trial/promotional discounts expire.*")
+    st.caption("📌 *Note: Month 0 is 100%. In this synthetic dataset, retention is almost flat for the first two months and then declines steadily from Month 3.*")
 
 # ==============================================================================
 # TAB 3: CHURN EARLY-WARNING RADAR
